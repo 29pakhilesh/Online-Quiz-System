@@ -8,7 +8,7 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Frontend-React%20%2B%20Vite-61DAFB?style=for-the-badge&logo=react&logoColor=black" />
   <img src="https://img.shields.io/badge/Backend-Express-111827?style=for-the-badge&logo=express" />
-  <img src="https://img.shields.io/badge/Database-MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white" />
+  <img src="https://img.shields.io/badge/Database-PostgreSQL-4169E1?style=for-the-badge&logo=postgresql&logoColor=white" />
   <img src="https://img.shields.io/badge/Auth-JWT%20%2B%20bcrypt-16a34a?style=for-the-badge" />
 </p>
 
@@ -58,18 +58,15 @@ This app provides a complete online assessment workflow:
 
 ### 1) Prerequisites
 - Node.js 18+
-- MySQL 8+ (and `mysql` CLI)
+- PostgreSQL 16+ **or** a [Neon](https://neon.tech) `DATABASE_URL`
 
-### 2) Bootstrap everything
+### 2) Setup
 
 ```bash
-make bootstrap
+npm install
+cp .env.example .env
+# Paste your Neon DATABASE_URL into .env
 ```
-
-This will:
-1. install npm dependencies
-2. create/update `.env`
-3. create MySQL database + app user
 
 ### 3) Run app
 
@@ -86,20 +83,13 @@ make dev
 
 ```bash
 make help
-make bootstrap
+make bootstrap   # install deps + create .env
 make deps
 make env
-make mysql
 make backend
 make frontend
 make dev
 make clean
-```
-
-You can override DB values:
-
-```bash
-make bootstrap MYSQL_USER=myuser MYSQL_PASSWORD=mypass MYSQL_DATABASE=mydb
 ```
 
 ---
@@ -109,14 +99,11 @@ make bootstrap MYSQL_USER=myuser MYSQL_PASSWORD=mypass MYSQL_DATABASE=mydb
 Configured in `.env`:
 
 ```env
-MYSQL_HOST=127.0.0.1
-MYSQL_PORT=3306
-MYSQL_USER=quiz_user
-MYSQL_PASSWORD=quiz_pass_123
-MYSQL_DATABASE=online_quiz_system
+DATABASE_URL=postgresql://user:password@host/neondb?sslmode=require
+JWT_SECRET=your-secret
 ```
 
-> Use `.env.example` as template for new setups.
+> Use `.env.example` as template. For local Docker: `docker compose up --build`
 
 ---
 
@@ -131,7 +118,7 @@ MYSQL_DATABASE=online_quiz_system
 
 - **Frontend:** React, Vite, React Router
 - **Backend:** Express, Helmet, Rate Limiting
-- **Database:** MySQL (`mysql2/promise`)
+- **Database:** PostgreSQL (`pg`) — Neon for cloud
 - **Auth/Security:** JWT, bcrypt
 - **PDF:** jsPDF + autoTable
 
@@ -206,78 +193,55 @@ npm run lint
 ## Notes
 
 - Backend schema auto-initializes on startup.
-- If MySQL auth fails, verify credentials in `.env`.
+- Set `DATABASE_URL` in `.env` (Neon connection string for cloud).
 - Keep `.env` private (already ignored in `.gitignore`).
 
 ---
 
 ## Deployment
 
-Production is verified locally (`npm run build` + API at `/api/health`). Pick one path below.
+Production is verified locally (`npm run build` + API at `/api/health`). Uses **Neon PostgreSQL** + **Render** free web tier.
 
 ### Step 0 — You push to GitHub (your account only)
 
-Commit and push when ready. The platform deploys from your repo.
+---
+
+### Step 1 — Create Neon database
+
+1. Go to **[neon.tech](https://neon.tech)** → sign up (free, no card)
+2. **New Project** → name it `online-quiz-system`
+3. Copy the **connection string** (`postgresql://...?sslmode=require`)
 
 ---
 
-### Option A: Railway (recommended — no local Docker needed)
+### Step 2 — Deploy on Render
 
-Railway builds the `Dockerfile` in the cloud and provides managed MySQL.
-
-1. Go to [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub** → select `Online-Quiz-System`.
-2. In the project, click **+ New** → **Database** → **MySQL**.
-3. Click your **web service** → **Variables** → add:
-
-| Variable | Value |
-|----------|--------|
-| `NODE_ENV` | `production` |
-| `JWT_SECRET` | long random string (run `openssl rand -hex 32`) |
-| `MYSQL_HOST` | `${{MySQL.MYSQLHOST}}` or copy from MySQL service |
-| `MYSQL_PORT` | `${{MySQL.MYSQLPORT}}` |
-| `MYSQL_USER` | `${{MySQL.MYSQLUSER}}` |
-| `MYSQL_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
-| `MYSQL_DATABASE` | `${{MySQL.MYSQLDATABASE}}` |
-
-4. **Settings** → **Networking** → **Generate Domain** for a public URL.
-5. Open the URL → login with `admin@quiz.com` / `admin123` → **change admin password**.
-
-`railway.toml` is already configured to use the Dockerfile.
+1. **[dashboard.render.com](https://dashboard.render.com)** → **New +** → **Blueprint**
+2. Connect repo → Apply `render.yaml`
+3. When prompted, paste **`DATABASE_URL`** = your Neon connection string
+4. **Generate Domain** under Networking
 
 ---
 
-### Option B: Render (Blueprint)
+### Step 3 — Verify
 
-1. Go to [render.com](https://render.com) → **New** → **Blueprint** → connect your GitHub repo.
-2. Render reads `render.yaml` (web service + MySQL + env wiring).
-3. After deploy, open the service URL and change the default admin password.
+- `https://YOUR-URL/api/health` → `{"ok":true}`
+- Login: `admin@quiz.com` / `admin123` → change password
 
-> Note: Render MySQL free tier availability may vary by region/plan.
+**Note:** Render free tier sleeps when idle; Neon free tier may pause after ~5 min idle.
 
 ---
 
-### Option C: Docker on a VPS
+### Docker (local / VPS)
 
 ```bash
 cp .env.example .env
-# Set JWT_SECRET, MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD
+# Set JWT_SECRET and DATABASE_URL (or use docker-compose defaults for local Postgres)
 
 docker compose up --build -d
 ```
 
-Open **http://YOUR_SERVER_IP:4000**
-
----
-
-### Option D: VPS without Docker
-
-```bash
-cp .env.example .env
-npm ci && npm run build
-NODE_ENV=production npm run start:prod
-```
-
-Use **pm2** + **nginx/Caddy** for HTTPS.
+Open **http://localhost:4000**
 
 ---
 
@@ -287,6 +251,6 @@ Use **pm2** + **nginx/Caddy** for HTTPS.
 |------|--------|
 | JWT secret | Set `JWT_SECRET` in environment |
 | Admin password | Change after first deploy |
-| MySQL | Use strong passwords; restrict network access |
-| HTTPS | Use platform SSL or nginx/Caddy |
-| Backups | Back up MySQL regularly |
+| Database | Use Neon `DATABASE_URL` with `sslmode=require` |
+| HTTPS | Use Render SSL or nginx/Caddy |
+| Backups | Use Neon backups / export snapshots |

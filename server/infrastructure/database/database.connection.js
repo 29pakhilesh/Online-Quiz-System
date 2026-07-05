@@ -1,96 +1,97 @@
-import mysql from "mysql2/promise";
-import { env } from "../../config/env.config.js";
+import "dotenv/config";
+import pg from "pg";
+
+const { Pool } = pg;
 
 let pool;
+
+function toPgParams(sql, params = []) {
+  let index = 0;
+  const text = sql.replace(/\?/g, () => `$${++index}`);
+  return { text, values: params };
+}
+
+function getPoolConfig() {
+  if (process.env.DATABASE_URL) {
+    return {
+      connectionString: process.env.DATABASE_URL,
+      ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false },
+    };
+  }
+
+  return {
+    host: process.env.PGHOST || "127.0.0.1",
+    port: Number(process.env.PGPORT || 5432),
+    user: process.env.PGUSER || "postgres",
+    password: process.env.PGPASSWORD || "",
+    database: process.env.PGDATABASE || "online_quiz_system",
+  };
+}
 
 export function getPool() {
   if (!pool) throw new Error("Database pool is not initialized.");
   return pool;
 }
 
-function getSslOptions() {
-  if (!env.mysql.ssl) return {};
-
-  const caCert = process.env.MYSQL_CA_CERT?.trim();
-  if (caCert) {
-    return { ssl: { ca: caCert, rejectUnauthorized: true } };
-  }
-
-  // Aiven requires SSL; encrypted connection without local CA file on Render.
-  return { ssl: { rejectUnauthorized: false } };
-}
-
 export async function initializePool() {
-  const { host, port, user, password, database, skipDbCreate } = env.mysql;
-  const sslOptions = getSslOptions();
-
-  if (!skipDbCreate) {
-    const conn = await mysql.createConnection({
-      host,
-      port,
-      user,
-      password,
-      multipleStatements: true,
-      ...sslOptions,
-    });
-    await conn.query(`CREATE DATABASE IF NOT EXISTS \`${database}\``);
-    await conn.end();
-  }
-
-  pool = mysql.createPool({
-    host,
-    port,
-    user,
-    password,
-    database,
-    waitForConnections: true,
-    connectionLimit: 10,
-    ...sslOptions,
+  pool = new Pool({
+    ...getPoolConfig(),
+    max: 10,
   });
 
   await pool.query("SELECT 1");
 }
 
 export async function queryAll(sql, params = []) {
-  const [rows] = await getPool().query(sql, params);
-  return rows;
+  const { text, values } = toPgParams(sql, params);
+  const result = await getPool().query(text, values);
+  return result.rows;
 }
 
 export async function queryOne(sql, params = []) {
-  const [rows] = await getPool().query(sql, params);
+  const rows = await queryAll(sql, params);
   return rows[0] || null;
 }
 
 export async function queryRun(sql, params = []) {
-  const [result] = await getPool().query(sql, params);
-  return result;
+  const { text, values } = toPgParams(sql, params);
+  const result = await getPool().query(text, values);
+  return {
+    rowCount: result.rowCount,
+    insertId: result.rows[0]?.id ?? null,
+  };
 }
 
 export async function withTransaction(callback) {
-  const conn = await getPool().getConnection();
+  const client = await getPool().connect();
   try {
-    await conn.beginTransaction();
+    await client.query("BEGIN");
     const tx = {
       all: async (sql, params = []) => {
-        const [rows] = await conn.query(sql, params);
-        return rows;
+        const { text, values } = toPgParams(sql, params);
+        const result = await client.query(text, values);
+        return result.rows;
       },
       get: async (sql, params = []) => {
-        const [rows] = await conn.query(sql, params);
+        const rows = await tx.all(sql, params);
         return rows[0] || null;
       },
       run: async (sql, params = []) => {
-        const [result] = await conn.query(sql, params);
-        return result;
+        const { text, values } = toPgParams(sql, params);
+        const result = await client.query(text, values);
+        return {
+          rowCount: result.rowCount,
+          insertId: result.rows[0]?.id ?? null,
+        };
       },
     };
     const output = await callback(tx);
-    await conn.commit();
+    await client.query("COMMIT");
     return output;
   } catch (error) {
-    await conn.rollback();
+    await client.query("ROLLBACK");
     throw error;
   } finally {
-    conn.release();
+    client.release();
   }
 }

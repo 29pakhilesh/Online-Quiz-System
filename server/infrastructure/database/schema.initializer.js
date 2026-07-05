@@ -4,11 +4,11 @@ import { queryOne, queryRun } from "./database.connection.js";
 export async function initializeSchema() {
   await queryRun(`
     CREATE TABLE IF NOT EXISTS users (
-      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      id BIGSERIAL PRIMARY KEY,
       name VARCHAR(255) NOT NULL,
       email VARCHAR(255) NOT NULL UNIQUE,
       password_hash VARCHAR(255) NOT NULL,
-      role ENUM('admin','instructor','student') NOT NULL,
+      role VARCHAR(32) NOT NULL CHECK (role IN ('admin', 'instructor', 'student')),
       created_by BIGINT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
@@ -16,37 +16,37 @@ export async function initializeSchema() {
 
   await queryRun(`
     CREATE TABLE IF NOT EXISTS quizzes (
-      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      id BIGSERIAL PRIMARY KEY,
       quiz_id VARCHAR(64) NOT NULL UNIQUE,
       title VARCHAR(255) NOT NULL,
       description TEXT,
       instructor_id BIGINT NOT NULL,
       duration_minutes INT NOT NULL,
-      published TINYINT(1) NOT NULL DEFAULT 0,
-      show_marks_to_students TINYINT(1) NOT NULL DEFAULT 1,
-      restrict_tab_switch TINYINT(1) NOT NULL DEFAULT 1,
+      published SMALLINT NOT NULL DEFAULT 0,
+      show_marks_to_students SMALLINT NOT NULL DEFAULT 1,
+      restrict_tab_switch SMALLINT NOT NULL DEFAULT 1,
       max_submissions INT NULL DEFAULT 1,
-      opens_at DATETIME NULL,
+      opens_at TIMESTAMP NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
     )
   `);
 
   await queryRun(`
     CREATE TABLE IF NOT EXISTS questions (
-      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      id BIGSERIAL PRIMARY KEY,
       quiz_id VARCHAR(64) NOT NULL,
       prompt TEXT NOT NULL,
       option_a TEXT NOT NULL,
       option_b TEXT NOT NULL,
       option_c TEXT NOT NULL,
       option_d TEXT NOT NULL,
-      correct_option ENUM('A','B','C','D') NOT NULL
+      correct_option CHAR(1) NOT NULL CHECK (correct_option IN ('A', 'B', 'C', 'D'))
     )
   `);
 
   await queryRun(`
     CREATE TABLE IF NOT EXISTS attempts (
-      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      id BIGSERIAL PRIMARY KEY,
       quiz_id VARCHAR(64) NOT NULL,
       student_id BIGINT NOT NULL,
       warning_count INT NOT NULL DEFAULT 0,
@@ -54,23 +54,23 @@ export async function initializeSchema() {
       submitted_at TIMESTAMP NULL,
       score INT NULL,
       total INT NULL,
-      auto_submitted TINYINT(1) NOT NULL DEFAULT 0
+      auto_submitted SMALLINT NOT NULL DEFAULT 0
     )
   `);
 
   await queryRun(`
     CREATE TABLE IF NOT EXISTS attempt_answers (
-      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      id BIGSERIAL PRIMARY KEY,
       attempt_id BIGINT NOT NULL,
       question_id BIGINT NOT NULL,
-      selected_option ENUM('A','B','C','D') NULL,
-      is_correct TINYINT(1) NULL
+      selected_option CHAR(1) NULL CHECK (selected_option IN ('A', 'B', 'C', 'D')),
+      is_correct SMALLINT NULL
     )
   `);
 
   await queryRun(`
     CREATE TABLE IF NOT EXISTS audit_logs (
-      id BIGINT PRIMARY KEY AUTO_INCREMENT,
+      id BIGSERIAL PRIMARY KEY,
       actor_id BIGINT NOT NULL,
       actor_role VARCHAR(32) NOT NULL,
       action VARCHAR(128) NOT NULL,

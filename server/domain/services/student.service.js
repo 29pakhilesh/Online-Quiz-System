@@ -27,7 +27,7 @@ export class StudentService {
 
     const activeAttempt = await attemptRepository.findActiveAttempt(quizId, studentId);
     if (!activeAttempt) {
-      const submittedCount = (await attemptRepository.countSubmittedByStudent(quizId, studentId)).total;
+      const submittedCount = Number((await attemptRepository.countSubmittedByStudent(quizId, studentId)).total);
       if (quiz.max_submissions !== null && submittedCount >= Number(quiz.max_submissions)) {
         throw Object.assign(new Error("Maximum submission attempts reached for this quiz."), { status: 400 });
       }

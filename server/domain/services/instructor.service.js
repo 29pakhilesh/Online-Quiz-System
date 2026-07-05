@@ -76,7 +76,7 @@ export class InstructorService {
     if (opensError) throw Object.assign(new Error(opensError), { status: 400 });
 
     const existingQuestions = await questionRepository.findEditableByQuizId(quizId);
-    const hasSubmittedAttempts = (await attemptRepository.countSubmittedByQuiz(quizId)).total > 0;
+    const hasSubmittedAttempts = Number((await attemptRepository.countSubmittedByQuiz(quizId)).total) > 0;
     const existingIds = new Set(existingQuestions.map((q) => Number(q.id)));
     const incomingIds = new Set(questions.filter((q) => q.id).map((q) => Number(q.id)));
 
