@@ -1,14 +1,4 @@
-import jwt from "jsonwebtoken";
-
-export const JWT_SECRET = "online-quiz-secret-key";
-
-export function createToken(user) {
-  return jwt.sign(
-    { id: user.id, role: user.role, email: user.email, name: user.name },
-    JWT_SECRET,
-    { expiresIn: "7d" }
-  );
-}
+import { verifyToken } from "../../../infrastructure/auth/jwt.provider.js";
 
 export function authRequired(req, res, next) {
   const auth = req.headers.authorization;
@@ -18,7 +8,7 @@ export function authRequired(req, res, next) {
 
   try {
     const token = auth.replace("Bearer ", "");
-    req.user = jwt.verify(token, JWT_SECRET);
+    req.user = verifyToken(token);
     return next();
   } catch {
     return res.status(401).json({ error: "Invalid token" });

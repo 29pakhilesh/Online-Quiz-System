@@ -1,0 +1,41 @@
+services:
+  - type: web
+    name: online-quiz-system
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 4000
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MYSQL_HOST
+        fromDatabase:
+          name: oqs-mysql
+          property: host
+      - key: MYSQL_PORT
+        fromDatabase:
+          name: oqs-mysql
+          property: port
+      - key: MYSQL_USER
+        fromDatabase:
+          name: oqs-mysql
+          property: user
+      - key: MYSQL_PASSWORD
+        fromDatabase:
+          name: oqs-mysql
+          property: password
+      - key: MYSQL_DATABASE
+        fromDatabase:
+          name: oqs-mysql
+          property: database
+
+databases:
+  - name: oqs-mysql
+    plan: free
+    databaseName: online_quiz_system
+    user: quiz_user

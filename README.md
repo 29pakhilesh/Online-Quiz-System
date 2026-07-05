@@ -137,6 +137,61 @@ MYSQL_DATABASE=online_quiz_system
 
 ---
 
+## Project Structure
+
+Layered layout (adapters → domain → repositories → infrastructure):
+
+```
+server/
+  index.js                          # Bootstrap entry point
+  app.js                            # Express app factory
+  config/
+    env.config.js
+  infrastructure/
+    auth/
+      jwt.provider.js
+      password.provider.js
+    database/
+      database.connection.js
+      schema.initializer.js
+  repositories/
+    user.repository.js
+    quiz.repository.js
+    question.repository.js
+    attempt.repository.js
+    attempt-answer.repository.js
+    audit-log.repository.js
+  domain/
+    services/
+      auth.service.js
+      admin.service.js
+      instructor.service.js
+      student.service.js
+      report.service.js
+      quiz-scoring.service.js
+      audit.service.js
+    validators/
+      email.validator.js
+      quiz-payload.validator.js
+  adapters/
+    http/
+      controllers/
+      middlewares/
+      routes/
+      utils/
+
+src/
+  app/App.jsx                       # Root shell + routing
+  api/api.client.js                 # HTTP client
+  components/common/                # Shared UI
+  components/auth/                  # Route guards
+  pages/admin|instructor|student/   # Role dashboards
+  utils/                            # Email, PDF helpers
+  constants/                        # Storage keys
+```
+
+---
+
 ## Project Scripts
 
 ```bash
@@ -153,3 +208,85 @@ npm run lint
 - Backend schema auto-initializes on startup.
 - If MySQL auth fails, verify credentials in `.env`.
 - Keep `.env` private (already ignored in `.gitignore`).
+
+---
+
+## Deployment
+
+Production is verified locally (`npm run build` + API at `/api/health`). Pick one path below.
+
+### Step 0 — You push to GitHub (your account only)
+
+Commit and push when ready. The platform deploys from your repo.
+
+---
+
+### Option A: Railway (recommended — no local Docker needed)
+
+Railway builds the `Dockerfile` in the cloud and provides managed MySQL.
+
+1. Go to [railway.app](https://railway.app) → **New Project** → **Deploy from GitHub** → select `Online-Quiz-System`.
+2. In the project, click **+ New** → **Database** → **MySQL**.
+3. Click your **web service** → **Variables** → add:
+
+| Variable | Value |
+|----------|--------|
+| `NODE_ENV` | `production` |
+| `JWT_SECRET` | long random string (run `openssl rand -hex 32`) |
+| `MYSQL_HOST` | `${{MySQL.MYSQLHOST}}` or copy from MySQL service |
+| `MYSQL_PORT` | `${{MySQL.MYSQLPORT}}` |
+| `MYSQL_USER` | `${{MySQL.MYSQLUSER}}` |
+| `MYSQL_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
+| `MYSQL_DATABASE` | `${{MySQL.MYSQLDATABASE}}` |
+
+4. **Settings** → **Networking** → **Generate Domain** for a public URL.
+5. Open the URL → login with `admin@quiz.com` / `admin123` → **change admin password**.
+
+`railway.toml` is already configured to use the Dockerfile.
+
+---
+
+### Option B: Render (Blueprint)
+
+1. Go to [render.com](https://render.com) → **New** → **Blueprint** → connect your GitHub repo.
+2. Render reads `render.yaml` (web service + MySQL + env wiring).
+3. After deploy, open the service URL and change the default admin password.
+
+> Note: Render MySQL free tier availability may vary by region/plan.
+
+---
+
+### Option C: Docker on a VPS
+
+```bash
+cp .env.example .env
+# Set JWT_SECRET, MYSQL_ROOT_PASSWORD, MYSQL_PASSWORD
+
+docker compose up --build -d
+```
+
+Open **http://YOUR_SERVER_IP:4000**
+
+---
+
+### Option D: VPS without Docker
+
+```bash
+cp .env.example .env
+npm ci && npm run build
+NODE_ENV=production npm run start:prod
+```
+
+Use **pm2** + **nginx/Caddy** for HTTPS.
+
+---
+
+### Production checklist
+
+| Item | Action |
+|------|--------|
+| JWT secret | Set `JWT_SECRET` in environment |
+| Admin password | Change after first deploy |
+| MySQL | Use strong passwords; restrict network access |
+| HTTPS | Use platform SSL or nginx/Caddy |
+| Backups | Back up MySQL regularly |
