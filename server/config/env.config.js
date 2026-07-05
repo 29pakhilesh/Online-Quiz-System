@@ -7,6 +7,8 @@ function mysqlConfig() {
     user: process.env.MYSQL_USER || process.env.MYSQLUSER || "root",
     password: process.env.MYSQL_PASSWORD || process.env.MYSQLPASSWORD || "",
     database: process.env.MYSQL_DATABASE || process.env.MYSQLDATABASE || "online_quiz_system",
+    ssl: process.env.MYSQL_SSL === "true",
+    skipDbCreate: process.env.MYSQL_SKIP_DB_CREATE === "true",
   };
 }
 

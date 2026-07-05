@@ -9,17 +9,21 @@ export function getPool() {
 }
 
 export async function initializePool() {
-  const { host, port, user, password, database } = env.mysql;
+  const { host, port, user, password, database, ssl, skipDbCreate } = env.mysql;
+  const sslOptions = ssl ? { ssl: { rejectUnauthorized: true } } : {};
 
-  const conn = await mysql.createConnection({
-    host,
-    port,
-    user,
-    password,
-    multipleStatements: true,
-  });
-  await conn.query(`CREATE DATABASE IF NOT EXISTS \`${database}\``);
-  await conn.end();
+  if (!skipDbCreate) {
+    const conn = await mysql.createConnection({
+      host,
+      port,
+      user,
+      password,
+      multipleStatements: true,
+      ...sslOptions,
+    });
+    await conn.query(`CREATE DATABASE IF NOT EXISTS \`${database}\``);
+    await conn.end();
+  }
 
   pool = mysql.createPool({
     host,
@@ -29,6 +33,7 @@ export async function initializePool() {
     database,
     waitForConnections: true,
     connectionLimit: 10,
+    ...sslOptions,
   });
 }
 

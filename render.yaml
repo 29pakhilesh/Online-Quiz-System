@@ -9,33 +9,15 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 4000
       - key: JWT_SECRET
         generateValue: true
       - key: MYSQL_HOST
-        fromDatabase:
-          name: oqs-mysql
-          property: host
+        sync: false
       - key: MYSQL_PORT
-        fromDatabase:
-          name: oqs-mysql
-          property: port
+        value: "3306"
       - key: MYSQL_USER
-        fromDatabase:
-          name: oqs-mysql
-          property: user
+        sync: false
       - key: MYSQL_PASSWORD
-        fromDatabase:
-          name: oqs-mysql
-          property: password
+        sync: false
       - key: MYSQL_DATABASE
-        fromDatabase:
-          name: oqs-mysql
-          property: database
-
-databases:
-  - name: oqs-mysql
-    plan: free
-    databaseName: online_quiz_system
-    user: quiz_user
+        sync: false
