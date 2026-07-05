@@ -11,10 +11,17 @@ function toPgParams(sql, params = []) {
   return { text, values: params };
 }
 
+function normalizeConnectionString(url) {
+  if (!url) return url;
+  return url
+    .replace(/([?&])channel_binding=require&?/g, "$1")
+    .replace(/[?&]$/, "");
+}
+
 function getPoolConfig() {
   if (process.env.DATABASE_URL) {
     return {
-      connectionString: process.env.DATABASE_URL,
+      connectionString: normalizeConnectionString(process.env.DATABASE_URL),
       ssl: process.env.DATABASE_SSL === "false" ? false : { rejectUnauthorized: false },
     };
   }
@@ -37,9 +44,23 @@ export async function initializePool() {
   pool = new Pool({
     ...getPoolConfig(),
     max: 10,
+    connectionTimeoutMillis: 15000,
   });
 
-  await pool.query("SELECT 1");
+  let lastError;
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    try {
+      await pool.query("SELECT 1");
+      return;
+    } catch (error) {
+      lastError = error;
+      console.warn(`Database connection attempt ${attempt}/6 failed: ${error.message}`);
+      if (attempt < 6) {
+        await new Promise((resolve) => setTimeout(resolve, 2000 * attempt));
+      }
+    }
+  }
+  throw lastError;
 }
 
 export async function queryAll(sql, params = []) {

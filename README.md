@@ -218,8 +218,9 @@ Production is verified locally (`npm run build` + API at `/api/health`). Uses **
 
 1. **[dashboard.render.com](https://dashboard.render.com)** → **New +** → **Blueprint**
 2. Connect repo → Apply `render.yaml`
-3. When prompted, paste **`DATABASE_URL`** = your Neon connection string
-4. **Generate Domain** under Networking
+3. When prompted, paste **`DATABASE_URL`** (Neon connection string)
+4. **Settings** → confirm **Build Command:** `npm ci --include=dev && npm run build`
+5. **Networking** → **Generate Domain**
 
 ---
 
