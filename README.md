@@ -12,6 +12,10 @@
   <img src="https://img.shields.io/badge/Auth-JWT%20%2B%20bcrypt-16a34a?style=for-the-badge" />
 </p>
 
+<p align="center">
+  <b>Live Demo:</b> <a href="https://online-quiz-system-l94i.onrender.com">https://online-quiz-system-l94i.onrender.com</a>
+</p>
+
 ---
 
 ## Why This Project
@@ -226,8 +230,9 @@ Production is verified locally (`npm run build` + API at `/api/health`). Uses **
 
 ### Step 3 — Verify
 
-- `https://YOUR-URL/api/health` → `{"ok":true}`
-- Login: `admin@quiz.com` / `admin123` → change password
+- **Live app:** [https://online-quiz-system-l94i.onrender.com](https://online-quiz-system-l94i.onrender.com)
+- `https://online-quiz-system-l94i.onrender.com/api/health` → `{"ok":true}`
+- Login: `admin@quiz.com` / `admin123` → change password after first login
 
 **Note:** Render free tier sleeps when idle; Neon free tier may pause after ~5 min idle.
 
