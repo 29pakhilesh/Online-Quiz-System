@@ -8,9 +8,21 @@ export function getPool() {
   return pool;
 }
 
+function getSslOptions() {
+  if (!env.mysql.ssl) return {};
+
+  const caCert = process.env.MYSQL_CA_CERT?.trim();
+  if (caCert) {
+    return { ssl: { ca: caCert, rejectUnauthorized: true } };
+  }
+
+  // Aiven requires SSL; encrypted connection without local CA file on Render.
+  return { ssl: { rejectUnauthorized: false } };
+}
+
 export async function initializePool() {
-  const { host, port, user, password, database, ssl, skipDbCreate } = env.mysql;
-  const sslOptions = ssl ? { ssl: { rejectUnauthorized: true } } : {};
+  const { host, port, user, password, database, skipDbCreate } = env.mysql;
+  const sslOptions = getSslOptions();
 
   if (!skipDbCreate) {
     const conn = await mysql.createConnection({
@@ -35,6 +47,8 @@ export async function initializePool() {
     connectionLimit: 10,
     ...sslOptions,
   });
+
+  await pool.query("SELECT 1");
 }
 
 export async function queryAll(sql, params = []) {

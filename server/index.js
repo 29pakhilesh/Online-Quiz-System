@@ -17,6 +17,7 @@ async function bootstrap() {
 }
 
 bootstrap().catch((error) => {
-  console.error("Failed to start server:", error);
+  console.error("Failed to start server:", error.message);
+  if (error.code) console.error("Error code:", error.code);
   process.exit(1);
 });
